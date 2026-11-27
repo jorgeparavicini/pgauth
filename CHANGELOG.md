@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0
+
+- `oidc.scopes.extra`: space-separated scopes a connector requests next to the read or write scope, for an issuer that puts a claim (such as `groups`) in the token only when its scope is asked for. Discovery publishes it as `scopes.extra`, and `pgauth env add` appends it to the environment's `scope`. pgauth never requires these scopes on a token. Naming the read or write scope there is a config error. Default empty.
+
+Upgrading: environments added before keep their old `scope` in connect.yaml; run `pgauth env add <name> <host>` again (with `--write` if it had it) to pick up the new scopes and log in afresh. v0.8.0 rejects the `extra` key, so set it only once no v0.8.0 pod reads the config.
+
 ## v0.8.0
 
 - **Readiness proves the temporary-role path.** An instance is ready only after a self-test: create a temporary role the way real ones are made, in every group the instance can hand out (`<db>_read` and `<db>_write` of every served database, plus `statsRole`), log in as it to every served database, drop it. It runs at startup and every `selfTestInterval` (10m). Once ready, an instance turns not ready only after 3 failed checks in a row and is ready again after one pass, logging each change once with the failed step and Postgres's error. Metrics `pgauth.selftest.ok`, `pgauth.selftest.time` and `pgauth.selftest.runs`. Before, readiness was the issuer login plus the startup sweep, so a failing `CREATE ROLE` stayed green.

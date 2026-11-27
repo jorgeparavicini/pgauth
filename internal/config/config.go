@@ -97,6 +97,9 @@ type OIDC struct {
 type Scopes struct {
 	Read  string `json:"read"`
 	Write string `json:"write"`
+	// Extra is space-separated scopes a connector also requests, e.g. one the issuer needs before it
+	// emits the groups claim; pgauth never checks them on a token.
+	Extra string `json:"extra"`
 }
 
 type Instance struct {
@@ -232,6 +235,11 @@ func (c *Config) Validate() error {
 	req(c.OIDC.Issuer, "oidc.issuer")
 	req(c.OIDC.Audience, "oidc.audience")
 	req(c.RBAC.Dir, "rbac.dir")
+	for _, sc := range strings.Fields(c.OIDC.Scopes.Extra) {
+		if sc == c.OIDC.Scopes.Read || sc == c.OIDC.Scopes.Write {
+			errs = append(errs, fmt.Errorf("oidc.scopes.extra must not name %s: every connector would request it", sc))
+		}
+	}
 	if c.SelfTestInterval < 0 {
 		errs = append(errs, errors.New("selfTestInterval must be positive"))
 	}

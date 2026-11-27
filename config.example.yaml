@@ -21,6 +21,7 @@ oidc:
   scopes:                            # defaults; a token with neither scope is refused
     read: postgres:read              #   caps access at read
     write: postgres:write            #   allows write where a binding grants it
+    extra: ""                        # default; space-separated scopes `pgauth env add` also requests (e.g. groups)
   clientIdClaim: client_id           # default; falls back to azp
   requireDetailsClients: []           # clients whose tokens must carry authorization_details (e.g. agent clients)
   detailsType: postgres              # default; authorization_details rows of this type narrow access

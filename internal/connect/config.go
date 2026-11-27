@@ -210,7 +210,7 @@ func AddEnv(f *File, name, apiURL string, d *api.Discovery, o AddOptions) error 
 		ServerCA: o.CA,
 		Token: TokenConfig{
 			Login: "browser", Issuer: d.Issuer, ClientID: d.CLIClientID, Resource: d.Audience,
-			Scope: strings.TrimSpace("openid offline_access " + scope),
+			Scope: joinScopes("openid offline_access", scope, d.Scopes.Extra),
 		},
 	}
 	if ideListen != "" {
@@ -218,6 +218,19 @@ func AddEnv(f *File, name, apiURL string, d *api.Discovery, o AddOptions) error 
 		f.Listeners = append(f.Listeners, Listener{Listen: ideListen, Env: name})
 	}
 	return nil
+}
+
+// joinScopes joins space-separated scope lists, keeping the first of any repeated scope.
+func joinScopes(lists ...string) string {
+	var out []string
+	for _, l := range lists {
+		for _, sc := range strings.Fields(l) {
+			if !slices.Contains(out, sc) {
+				out = append(out, sc)
+			}
+		}
+	}
+	return strings.Join(out, " ")
 }
 
 // RemoveListeners drops the listeners bound to environment name.

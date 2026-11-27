@@ -32,6 +32,8 @@ type Discovery struct {
 type Scopes struct {
 	Read  string `json:"read"`
 	Write string `json:"write"`
+	// Extra is space-separated scopes a connector requests next to read or write.
+	Extra string `json:"extra,omitempty"`
 }
 
 type Instance struct {
@@ -81,7 +83,7 @@ func (s *Server) discovery(w http.ResponseWriter, r *http.Request) {
 		Issuer:      s.cfg.OIDC.Issuer,
 		Audience:    s.cfg.OIDC.Audience,
 		CLIClientID: s.cfg.Discovery.CLIClientID,
-		Scopes:      Scopes{Read: s.cfg.OIDC.Scopes.Read, Write: s.cfg.OIDC.Scopes.Write},
+		Scopes:      Scopes{Read: s.cfg.OIDC.Scopes.Read, Write: s.cfg.OIDC.Scopes.Write, Extra: s.cfg.OIDC.Scopes.Extra},
 		AccessHelp:  s.cfg.AccessHelp,
 	}
 	if d.Postgres == "" {

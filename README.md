@@ -247,7 +247,7 @@ values; `require` encrypts without verifying the server certificate, `verify-ca`
   and `pgauth.selftest.runs` by `result` (`pass`, `fail`). A self-test role left by a crash is swept
   like any dead owner's role.
 - **HTTPS API** (`http.listen`, same certificate as Postgres; [ADR 0011](docs/adr/0011-serve-publishes-discovery-and-access.md)):
-  - `GET /.well-known/pgauth` → `{postgres, issuer, audience, cli_client_id, scopes: {read, write},
+  - `GET /.well-known/pgauth` → `{postgres, issuer, audience, cli_client_id, scopes: {read, write, extra},
     instances: [{name, databases}]}`, public, so a connector can set itself up from a host name.
   - `GET /v1/access` with `Authorization: Bearer <token>` → `[{instance, database, level}]`: every
     database the token reaches, after the bindings, the scope cap and its authorization details.
@@ -308,7 +308,9 @@ without it`, and `<env>/<instance>/<db>` never needs the API.
 
 1. `pgauth env add prod pgauth.example.com` reads the server's discovery
    (`https://<host>:8443/.well-known/pgauth`), pins its issuer and CLI client in `connect.yaml`, logs
-   you in through the browser and lists what you can reach. `--write` asks for the write scope,
+   you in through the browser and lists what you can reach. It requests `openid offline_access`, the
+   read scope and the server's `oidc.scopes.extra` (e.g. `groups` for an issuer that emits the groups
+   claim only on request). `--write` asks for the write scope instead of read,
    `--ca file` trusts a private CA, `--ide-port` adds an IDE port (below), `--no-login` skips the login. Adding an environment again with a
    different issuer is refused without `--force`.
 2. `pgauth connect`, or `pgauth service install` to run it at login (launchd on macOS, a systemd user

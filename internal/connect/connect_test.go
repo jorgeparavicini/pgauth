@@ -146,32 +146,36 @@ func TestFileSource(t *testing.T) {
 func ptr(s string) *string { return &s }
 
 func TestAddEnv(t *testing.T) {
-	disc := func(issuer string) *api.Discovery {
+	disc := func(issuer, extra string) *api.Discovery {
 		return &api.Discovery{
 			Postgres: "pgauth.example.com:5432", Issuer: issuer, Audience: "https://postgres.example.com", CLIClientID: "pgauth-cli",
-			Scopes: api.Scopes{Read: "postgres:read", Write: "postgres:write"},
+			Scopes: api.Scopes{Read: "postgres:read", Write: "postgres:write", Extra: extra},
 		}
 	}
 	tests := []struct {
 		name      string
 		existing  *EnvConfig
 		issuer    string
+		extra     string
 		opts      AddOptions
 		wantScope string
 		err       string
 	}{
-		{"new environment, read", nil, "https://auth.example.com/", AddOptions{}, "openid offline_access postgres:read", ""},
-		{"new environment, write", nil, "https://auth.example.com/", AddOptions{Write: true}, "openid offline_access postgres:write", ""},
+		{"new environment, read", nil, "https://auth.example.com/", "", AddOptions{}, "openid offline_access postgres:read", ""},
+		{"extra scopes follow read", nil, "https://auth.example.com/", "groups", AddOptions{}, "openid offline_access postgres:read groups", ""},
+		{"extra scopes follow write", nil, "https://auth.example.com/", "groups  profile", AddOptions{Write: true}, "openid offline_access postgres:write groups profile", ""},
+		{"extra repeating a requested scope is dropped", nil, "https://auth.example.com/", "offline_access groups", AddOptions{}, "openid offline_access postgres:read groups", ""},
+		{"new environment, write", nil, "https://auth.example.com/", "", AddOptions{Write: true}, "openid offline_access postgres:write", ""},
 		{"same issuer updates", &EnvConfig{Server: "old:5432", Token: TokenConfig{Login: "browser", Issuer: "https://auth.example.com/", ClientID: "x"}},
-			"https://auth.example.com/", AddOptions{}, "openid offline_access postgres:read", ""},
+			"https://auth.example.com/", "", AddOptions{}, "openid offline_access postgres:read", ""},
 		{"changed issuer is refused", &EnvConfig{Server: "old:5432", Token: TokenConfig{Login: "browser", Issuer: "https://auth.example.com/", ClientID: "x"}},
-			"https://evil.example.com/", AddOptions{}, "", "pinned to issuer https://auth.example.com/"},
+			"https://evil.example.com/", "", AddOptions{}, "", "pinned to issuer https://auth.example.com/"},
 		{"changed issuer with --force", &EnvConfig{Server: "old:5432", Token: TokenConfig{Login: "browser", Issuer: "https://auth.example.com/", ClientID: "x"}},
-			"https://new.example.com/", AddOptions{Force: true}, "openid offline_access postgres:read", ""},
+			"https://new.example.com/", "", AddOptions{Force: true}, "openid offline_access postgres:read", ""},
 		{"file token is not replaced", &EnvConfig{Server: "old:5432", Token: TokenConfig{File: "/run/token.json"}},
-			"https://auth.example.com/", AddOptions{}, "", "reads its token from /run/token.json"},
-		{"--ide-port adds a listener", nil, "https://auth.example.com/", AddOptions{IDEPort: 15432}, "openid offline_access postgres:read", ""},
-		{"--ide-port taken by another env", nil, "https://auth.example.com/", AddOptions{IDEPort: 15433}, "", "port 15433 already serves environment test"},
+			"https://auth.example.com/", "", AddOptions{}, "", "reads its token from /run/token.json"},
+		{"--ide-port adds a listener", nil, "https://auth.example.com/", "", AddOptions{IDEPort: 15432}, "openid offline_access postgres:read", ""},
+		{"--ide-port taken by another env", nil, "https://auth.example.com/", "", AddOptions{IDEPort: 15433}, "", "port 15433 already serves environment test"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -182,7 +186,7 @@ func TestAddEnv(t *testing.T) {
 			if tt.existing != nil {
 				f.Environments["prod"] = tt.existing
 			}
-			err := AddEnv(f, "prod", "https://pgauth.example.com:8443", disc(tt.issuer), tt.opts)
+			err := AddEnv(f, "prod", "https://pgauth.example.com:8443", disc(tt.issuer, tt.extra), tt.opts)
 			if tt.err != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.err) {
 					t.Fatalf("err = %v, want %q", err, tt.err)

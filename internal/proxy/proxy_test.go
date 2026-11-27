@@ -509,13 +509,14 @@ func TestConnect(t *testing.T) {
 func TestAPI(t *testing.T) {
 	_, store, _, apiSrv := startServer(t, func(cfg *config.Config) {
 		cfg.Discovery = config.Discovery{CLIClientID: "pgauth-cli", Postgres: "pgauth.example.test:5432"}
+		cfg.OIDC.Scopes.Extra = "groups"
 	})
 	var disc api.Discovery
 	if code := getJSON(t, apiSrv, "/.well-known/pgauth", "", &disc); code != http.StatusOK {
 		t.Fatalf("discovery: %d", code)
 	}
 	if disc.Postgres != "pgauth.example.test:5432" || disc.Issuer != shared.issuer.srv.URL || disc.Audience != audience ||
-		disc.CLIClientID != "pgauth-cli" || disc.AccessHelp != "Ask in #data-access for a binding." || disc.Scopes != (api.Scopes{Read: "postgres:read", Write: "postgres:write"}) ||
+		disc.CLIClientID != "pgauth-cli" || disc.AccessHelp != "Ask in #data-access for a binding." || disc.Scopes != (api.Scopes{Read: "postgres:read", Write: "postgres:write", Extra: "groups"}) ||
 		len(disc.Instances) != 1 || disc.Instances[0].Name != instanceName || strings.Join(disc.Instances[0].Databases, ",") != "order,assignment" {
 		t.Fatalf("discovery = %+v", disc)
 	}
